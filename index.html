@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UrbanEye — Gestão Urbana Inteligente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #080a0f;
+  --surface: #0d1018;
+  --surface2: #141720;
+  --surface3: #1a1e2a;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  /* Verde atualizado: mais suave para evitar cansaço visual, mas mantendo a estética */
+  --lime: #a3e635; 
+  --lime2: #bef264;
+  --blue: #4a9fff;
+  --orange: #ff8c42;
+  --red: #ff4560;
+  --teal: #00d4aa;
+  --purple: #a78bfa;
+  --text: #e8edf5;
+  --text2: #8892a4;
+  --text3: #4a5568;
+  --r: 10px;
+  --r2: 16px;
+  --r3: 24px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 10px; }
+
+/* ===== LANDING ===== */
+#landing {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+}
+.land-noise {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.6;
+}
+.land-nav {
+  position: relative; z-index: 10;
+  padding: 1.5rem 4rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.land-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem; letter-spacing: 3px;
+  color: var(--lime);
+}
+.land-nav-links { display: flex; gap: 2rem; align-items: center; }
+.land-nav-links a {
+  color: var(--text2); font-size: 0.875rem; font-weight: 500;
+  text-decoration: none; letter-spacing: 0.5px; transition: color 0.2s;
+  cursor: pointer;
+}
+.land-nav-links a:hover { color: var(--text); }
+
+.land-hero {
+  flex: 1; display: flex; align-items: center;
+  padding: 4rem 4rem 2rem;
+  position: relative; z-index: 2;
+  gap: 4rem;
+}
+.land-left { flex: 1; max-width: 640px; }
+.land-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(163,230,53,0.08);
+  border: 1px solid rgba(163,230,53,0.2);
+  border-radius: 4px; padding: 5px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; color: var(--lime);
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 2rem;
+}
+.land-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); animation: blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.land-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(5rem, 11vw, 9rem);
+  line-height: 0.88;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+.land-title .accent { color: var(--lime); }
+.land-title .stroke {
+  -webkit-text-stroke: 2px var(--lime2);
+  -webkit-text-fill-color: transparent;
+}
+
+.land-desc {
+  margin: 2rem 0 3rem;
+  font-size: 1.1rem; color: var(--text2);
+  line-height: 1.7; font-weight: 300;
+  max-width: 460px;
+}
+
+.land-cta { display: flex; gap: 1rem; flex-wrap: wrap; }
+.btn-lime {
+  background: var(--lime); color: #080a0f !important;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800; font-size: 1rem;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 14px 36px; border: none; border-radius: var(--r);
+  cursor: pointer; transition: all 0.25s;
+}
+.btn-lime:hover { background: var(--lime2); transform: translateY(-2px); box-shadow: 0 12px 40px rgba(163,230,53,0.25); }
+.btn-ghost {
+  background: transparent; color: var(--text);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600; font-size: 1rem;
+  letter-spacing: 1px; text-transform: uppercase;
+  padding: 14px 32px;
+  border: 1px solid var(--border2); border-radius: var(--r);
+  cursor: pointer; transition: all 0.25s;
+}
+.btn-ghost:hover { border-color: var(--lime); color: var(--lime); }
+
+.land-right {
+  flex: 0 0 380px;
+  display: flex; flex-direction: column; gap: 1rem;
+}
+.land-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 1.5rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; overflow: hidden;
+}
+.land-stat-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  border-radius: 2px;
+}
+.land-stat-card.c1::before { background: var(--lime); }
+.land-stat-card.c2::before { background: var(--blue); }
+.land-stat-card.c3::before { background: var(--orange); }
+.stat-n {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.8rem; letter-spacing: 1px; line-height: 1;
+}
+.c1 .stat-n { color: var(--lime); }
+.c2 .stat-n { color: var(--blue); }
+.c3 .stat-n { color: var(--orange); }
+.stat-lbl { font-size: 0.8rem; color: var(--text2); letter-spacing: 0.5px; margin-top: 3px; }
+.stat-ico { font-size: 2.2rem; opacity: 0.4; }
+
+.land-bg-text {
+  position: absolute; bottom: -2rem; right: -2rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20rem; letter-spacing: -10px;
+  color: rgba(163,230,53,0.02);
+  pointer-events: none; z-index: 1;
+  user-select: none;
+}
+
+/* ===== AUTH ===== */
+#auth {
+  display: none; min-height: 100vh;
+  align-items: center; justify-content: center;
+  padding: 2rem;
+  background: var(--bg);
+  position: relative;
+}
+#auth::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(163,230,53,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+.auth-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--r3);
+  padding: 2.5rem;
+  width: 100%; max-width: 420px;
+  animation: slideUp 0.4s ease both;
+  position: relative; z-index: 1;
+}
+@keyframes slideUp { from{ opacity:0; transform:translateY(24px) } to{ opacity:1; transform:none } }
+.auth-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 3px; color: var(--lime); margin-bottom: 1.5rem; }
+.auth-tabs { display: flex; background: var(--surface2); border-radius: var(--r); padding: 4px; gap: 4px; margin-bottom: 2rem; }
+.auth-tab {
+  flex: 1; text-align: center; padding: 10px;
+  border-radius: 8px; cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700; font-size: 0.95rem; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--text2); transition: all 0.2s;
+}
+.auth-tab.active { background: var(--lime); color: #080a0f !important; font-weight: 800; }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+.role-card {
+  border: 2px solid var(--border);
+  border-radius: var(--r2); padding: 1.25rem;
+  cursor: pointer; text-align: center;
+  transition: all 0.2s; background: transparent; color: var(--text2);
+}
+.role-card:hover { border-color: var(--border2); color: var(--text); }
+.role-card.active { border-color: var(--lime); color: var(--text); background: rgba(163,230,53,0.05); }
+.role-card .ri { font-size: 2rem; margin-bottom: 6px; }
+.role-card .rn { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase; }
+.fi { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem; }
+.fl { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.fi input {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 12px 14px; border-radius: var(--r);
+  font-family: 'Barlow', sans-serif; font-size: 0.9rem;
+  transition: border-color 0.2s; outline: none;
+}
+.fi input:focus { border-color: var(--lime); }
+.auth-hint { text-align:center; color: var(--text3); font-size: 0.8rem; margin-top: 1rem; }
+
+/* ===== APP LAYOUT ===== */
+#app { display: none; min-height: 100vh; }
+.app-wrap { display: flex; min-height: 100vh; }
+
+/* ===== Z-INDEX HIERARCHY ===== */
+/* Map Default: 400 ~ 1000 */
+.topbar { z-index: 2000; }
+.sb-overlay { z-index: 3000; }
+.sb { z-index: 4000; }
+.mo { z-index: 5000; }
+.toast-c { z-index: 6000; }
+
+/* ===== SIDEBAR ===== */
+.sb {
+  width: 240px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+}
+.sb-logo {
+  padding: 1.5rem 1.5rem 1rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem; letter-spacing: 3px; color: var(--lime);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.sb-logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); animation: blink 1.5s infinite; }
+.sb-user {
+  padding: 1rem 1.5rem;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ava {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 0.95rem;
+  color: #080a0f !important; flex-shrink: 0;
+}
+.sb-uname { font-weight: 600; font-size: 0.875rem; line-height: 1.2; }
+.sb-urole { font-size: 0.75rem; color: var(--text2); }
+.sb-nav { flex: 1; padding: 0.75rem 0; }
+.sb-section { padding: 0.5rem 1.5rem 0.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; }
+.sb-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 1.5rem; cursor: pointer;
+  font-size: 0.875rem; color: var(--text2);
+  transition: all 0.15s; position: relative;
+}
+.sb-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.sb-item.active { color: var(--lime); background: rgba(163,230,53,0.06); }
+.sb-item.active::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--lime); border-radius:0 2px 2px 0; }
+.sb-item .si { font-size: 1rem; width: 18px; text-align: center; }
+.sb-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 2px 6px; border-radius: 20px; font-family: 'JetBrains Mono', monospace; }
+.sb-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+.sb-logout {
+  width: 100%; background: transparent; border: 1px solid var(--border);
+  color: var(--text2); padding: 9px; border-radius: var(--r);
+  cursor: pointer; font-size: 0.85rem; font-family: 'Barlow', sans-serif;
+  transition: all 0.2s;
+}
+.sb-logout:hover { border-color: var(--red); color: var(--red); }
+
+/* ===== MAIN CONTENT ===== */
+.main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar {
+  position: sticky; top: 0;
+  background: rgba(8,10,15,0.9); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem;
+}
+.tb-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: 1px; text-transform: uppercase; flex: 1; }
+.tb-actions { display: flex; gap: 0.5rem; align-items: center; }
+.ib {
+  width: 36px; height: 36px; border-radius: var(--r);
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.95rem; transition: all 0.2s;
+  position: relative;
+}
+.ib:hover { border-color: var(--border2); }
+.ndot { position:absolute; top:5px; right:5px; width:7px; height:7px; background:var(--red); border-radius:50%; border: 2px solid var(--bg); }
+
+/* ===== PAGE ===== */
+.page { padding: 2rem; display: none; }
+.page.active { display: block; animation: fadeIn 0.35s ease; }
+@keyframes fadeIn { from{ opacity:0; transform:translateY(10px) } to{ opacity:1; transform:none } }
+.ph { margin-bottom: 1.75rem; }
+.ph h1 { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1.8rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+.ph p { color: var(--text2); font-size: 0.9rem; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 1.5rem;
+}
+.card:hover { border-color: var(--border2); }
+.card-h {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  color: var(--text2); text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px;
+}
+.card-h::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ===== METRICS ===== */
+.metrics-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.mc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 1.25rem 1.5rem;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.mc:hover { border-color: var(--border2); transform: translateY(-2px); }
+.mc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+.mc-icon { font-size: 1.4rem; }
+.mc-trend { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; padding: 3px 8px; border-radius: 4px; }
+.mc-trend.up { background: rgba(163,230,53,0.1); color: var(--lime); }
+.mc-trend.down { background: rgba(255,69,96,0.1); color: var(--red); }
+.mc-trend.neutral { background: rgba(255,255,255,0.05); color: var(--text2); }
+.mc-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; line-height: 1; letter-spacing: 1px; }
+.mc-lbl { font-size: 0.78rem; color: var(--text2); margin-top: 4px; }
+.mc-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; }
+
+/* ===== DASHBOARD GRID ===== */
+.dg { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+@media(max-width:900px){ .dg{grid-template-columns:1fr} }
+
+/* ===== CHARTS ===== */
+.chart-area { height: 160px; display: flex; align-items: flex-end; gap: 6px; padding: 0.5rem 0; }
+.bar-c { flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; }
+.bar-b {
+  width:100%; border-radius:4px 4px 0 0;
+  transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  cursor: pointer; position: relative;
+}
+.bar-b:hover::after { content:attr(data-v); position:absolute; top:-22px; left:50%; transform:translateX(-50%); font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text); white-space:nowrap; }
+.bar-l { font-family:'JetBrains Mono',monospace; font-size:0.6rem; color:var(--text3); }
+
+/* ===== DONUT ===== */
+.donut-wrap { display:flex; align-items:center; gap:2rem; }
+.donut-leg { display:flex; flex-direction:column; gap:8px; flex:1; }
+.dl-item { display:flex; align-items:center; gap:8px; font-size:0.82rem; }
+.dl-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+.dl-val { font-family:'JetBrains Mono',monospace; font-size:0.78rem; margin-left:auto; color:var(--text2); }
+
+/* ===== AI PANEL ===== */
+.ai-panel {
+  background: linear-gradient(135deg, rgba(163,230,53,0.04), rgba(74,159,255,0.04));
+  border: 1px solid rgba(163,230,53,0.15);
+  border-radius: var(--r2); padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.ai-hdr { display:flex; align-items:center; gap:10px; margin-bottom:1rem; flex-wrap:wrap; }
+.ai-badge { background:rgba(163,230,53,0.12); border:1px solid rgba(163,230,53,0.25); color:var(--lime); font-family:'JetBrains Mono',monospace; font-size:0.65rem; padding:3px 10px; border-radius:4px; letter-spacing:1.5px; text-transform:uppercase; }
+.ai-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:0.75rem; }
+.ai-item { background:rgba(0,0,0,0.2); border:1px solid var(--border); border-radius:var(--r); padding:1rem; }
+.ai-pct { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:1px; line-height:1; }
+.ai-cat { font-size:0.73rem; color:var(--text2); margin: 3px 0 8px; }
+.pb { height:4px; background:var(--surface3); border-radius:100px; overflow:hidden; }
+.pf { height:100%; border-radius:100px; transition:width 1s ease; }
+
+/* ===== MAP ===== */
+.map-ctrl-bar { display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; }
+.map-cb {
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text2); padding:7px 14px; border-radius:var(--r);
+  cursor:pointer; font-size:0.82rem; font-family:'Barlow',sans-serif;
+  font-weight:500; transition:all 0.2s; white-space:nowrap;
+}
+.map-cb.active, .map-cb:hover { border-color:var(--lime); color:var(--lime); background:rgba(163,230,53,0.04); }
+.map-wrap { border-radius:var(--r2); overflow:hidden; border:1px solid var(--border); position:relative; }
+#leaflet-map, #leaflet-map-full { height:360px; background:#0d1018; z-index: 10; } /* ensure inside container flow */
+#leaflet-map-full { height:480px; }
+.leaflet-tile-pane { filter: brightness(0.7) saturate(0.4) hue-rotate(160deg); }
+.leaflet-control-attribution { background: rgba(8,10,15,0.8) !important; color: var(--text2) !important; font-size: 0.65rem !important; }
+.leaflet-control-attribution a { color: var(--lime) !important; }
+.leaflet-control-zoom a { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
+.leaflet-control-zoom a:hover { background: var(--surface2) !important; }
+/* Custom popup */
+.leaflet-popup-content-wrapper { background: var(--surface) !important; border: 1px solid var(--border2) !important; border-radius: var(--r2) !important; color: var(--text) !important; box-shadow: 0 20px 60px rgba(0,0,0,0.6) !important; }
+.leaflet-popup-tip { background: var(--surface) !important; }
+.leaflet-popup-content { margin: 14px 18px !important; font-family: 'Barlow', sans-serif !important; font-size: 0.875rem !important; }
+.pop-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.05rem; letter-spacing:0.5px; margin-bottom:8px; }
+.pop-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:0.8rem; color:var(--text2); }
+
+/* ===== TABLE ===== */
+.fbar { display:flex; gap:0.75rem; margin-bottom:1.25rem; flex-wrap:wrap; }
+.sinp {
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:9px 14px; border-radius:var(--r);
+  font-family:'Barlow',sans-serif; font-size:0.875rem;
+  transition:border-color 0.2s; outline:none; flex:1; min-width:200px;
+}
+.ssel {
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:9px 14px; border-radius:var(--r);
+  font-family:'Barlow',sans-serif; font-size:0.875rem;
+  transition:border-color 0.2s; outline:none;
+}
+.sinp:focus, .ssel:focus { border-color:var(--lime); }
+.tbl { width:100%; border-collapse:collapse; }
+.tbl th { text-align:left; padding:10px 14px; font-family:'JetBrains Mono',monospace; font-size:0.65rem; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; border-bottom:1px solid var(--border); }
+.tbl td { padding:13px 14px; border-bottom:1px solid rgba(255,255,255,0.03); font-size:0.85rem; }
+.tbl tr:hover td { background:rgba(255,255,255,0.015); }
+.sbadge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:5px; font-size:0.7rem; font-weight:700; font-family:'JetBrains Mono',monospace; letter-spacing:0.5px; text-transform:uppercase; }
+.sbadge.pending { background:rgba(255,140,66,0.12); color:var(--orange); }
+.sbadge.in-progress { background:rgba(74,159,255,0.12); color:var(--blue); }
+.sbadge.resolved { background:rgba(163,230,53,0.12); color:var(--lime); }
+.sbadge.critical { background:rgba(255,69,96,0.12); color:var(--red); }
+.ctag { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:5px; font-size:0.72rem; font-weight:600; background:var(--surface3); border:1px solid var(--border); color:var(--text2); }
+.pdot { width:7px; height:7px; border-radius:50%; }
+
+/* ===== FORM ===== */
+.fg { display:flex; flex-direction:column; gap:6px; }
+.fg-full { grid-column:1/-1; }
+.fg label { font-family:'JetBrains Mono',monospace; font-size:0.67rem; color:var(--text2); letter-spacing:1px; text-transform:uppercase; }
+.fg input, .fg select, .fg textarea {
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); padding:11px 14px; border-radius:var(--r);
+  font-family:'Barlow',sans-serif; font-size:0.9rem;
+  transition:border-color 0.2s, box-shadow 0.2s; outline:none;
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus { border-color:var(--lime); box-shadow:0 0 0 3px rgba(163,230,53,0.08); }
+.fg textarea { resize:vertical; min-height:100px; }
+.fg select option { background:var(--surface2); }
+.fgrid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+@media(max-width:700px){.fgrid{grid-template-columns:1fr}}
+.upload-z {
+  border:2px dashed var(--border); border-radius:var(--r2);
+  padding:2rem; text-align:center; cursor:pointer;
+  transition:all 0.2s; color:var(--text2);
+}
+.upload-z:hover { border-color:var(--lime); color:var(--lime); background:rgba(163,230,53,0.02); }
+.upload-z .ui { font-size:2rem; margin-bottom:0.5rem; }
+.gps-b {
+  display:flex; align-items:center; gap:8px;
+  background:rgba(163,230,53,0.07); border:1px solid rgba(163,230,53,0.2);
+  color:var(--lime); padding:10px 16px; border-radius:var(--r);
+  cursor:pointer; font-size:0.85rem; transition:all 0.2s; font-family:'Barlow',sans-serif;
+  width:100%;
+}
+.gps-b:hover { background:rgba(163,230,53,0.12); }
+.submit-b {
+  background:var(--lime); color:#080a0f !important;
+  font-family:'Barlow Condensed',sans-serif; font-weight:800;
+  font-size:1rem; letter-spacing:1px; text-transform:uppercase;
+  padding:13px 32px; border:none; border-radius:var(--r);
+  cursor:pointer; transition:all 0.25s;
+}
+.submit-b:hover { background:var(--lime2); transform:translateY(-2px); box-shadow:0 8px 28px rgba(163,230,53,0.25); }
+.divider { height:1px; background:var(--border); margin:1.5rem 0; }
+
+/* ===== AI CLASSIFY BOX ===== */
+.ai-classify {
+  background: rgba(163,230,53,0.05);
+  border: 1px solid rgba(163,230,53,0.2);
+  border-radius: var(--r2);
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  display: none;
+}
+.ai-classify.visible { display: flex; align-items: flex-start; gap: 12px; animation: fadeIn 0.3s ease; }
+.ai-classify-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
+.ai-classify-content { flex: 1; }
+.ai-classify-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:0.95rem; letter-spacing:0.5px; color:var(--lime); margin-bottom:4px; }
+.ai-classify-body { font-size: 0.82rem; color: var(--text2); line-height: 1.5; }
+.ai-classify-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ai-tag { font-family:'JetBrains Mono',monospace; font-size: 0.7rem; padding: 3px 9px; border-radius: 4px; }
+.ai-tag.cat { background: rgba(74,159,255,0.12); color: var(--blue); }
+.ai-tag.urg { background: rgba(255,69,96,0.12); color: var(--red); }
+.ai-tag.urg.med { background: rgba(255,140,66,0.12); color: var(--orange); }
+.ai-tag.urg.low { background: rgba(163,230,53,0.12); color: var(--lime); }
+.ai-tag.conf { background: rgba(167,139,250,0.12); color: var(--purple); }
+.ai-spinning { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ===== PROFILE ===== */
+.prof-hdr { display:flex; align-items:center; gap:2rem; padding:2rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--r2); margin-bottom:1.5rem; }
+.ava-lg { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:1.8rem; color:#080a0f !important; flex-shrink:0; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+@media(max-width:800px){.two-col{grid-template-columns:1fr}}
+.tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:0.5rem; }
+.tag { background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:3px 10px; font-size:0.75rem; color:var(--text2); }
+
+/* ===== ACCESSIBILITY PAGE ===== */
+.route-c { display:flex; align-items:center; gap:1rem; padding:1rem; border:1px solid var(--border); border-radius:var(--r2); margin-bottom:0.75rem; cursor:pointer; transition:all 0.2s; }
+.route-c:hover { border-color:var(--lime); background:rgba(163,230,53,0.02); }
+.route-ico { font-size:1.75rem; }
+.route-info { flex:1; }
+.route-nm { font-weight:600; font-size:0.9rem; margin-bottom:3px; }
+.route-mt { font-size:0.78rem; color:var(--text2); }
+.route-sc { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; letter-spacing:1px; }
+
+/* ===== NOTIFICATIONS ===== */
+.ni { display:flex; gap:1rem; padding:1rem; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.2s; }
+.ni:hover { background:rgba(255,255,255,0.015); }
+.ni.unread { border-left:3px solid var(--lime); }
+.ni-ico { width:38px; height:38px; border-radius:var(--r); display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.ni-title { font-weight:600; font-size:0.875rem; margin-bottom:3px; }
+.ni-body { font-size:0.8rem; color:var(--text2); }
+.ni-time { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text3); margin-top:4px; }
+
+/* ===== MODAL ===== */
+.mo { position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:2rem; }
+.mo.open { display:flex; }
+.mob { background:var(--surface); border:1px solid var(--border2); border-radius:var(--r3); padding:2rem; width:100%; max-width:540px; animation:slideUp 0.3s ease both; max-height:90vh; overflow-y:auto; }
+.mob-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+.mob-title { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.3rem; letter-spacing:1px; text-transform:uppercase; }
+.mob-cls { cursor:pointer; font-size:1.3rem; opacity:0.5; transition:opacity 0.2s; background:none; border:none; color:var(--text); }
+.mob-cls:hover { opacity:1; }
+.dr { display:flex; gap:1rem; margin-bottom:0.875rem; align-items:flex-start; }
+.dl { font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--text3); min-width:90px; text-transform:uppercase; letter-spacing:1px; padding-top:2px; }
+.dv { font-size:0.875rem; }
+.action-b { background:var(--surface2); border:1px solid var(--border); color:var(--text2); padding:5px 11px; border-radius:var(--r); cursor:pointer; font-size:0.78rem; font-family:'Barlow',sans-serif; transition:all 0.2s; }
+.action-b:hover { border-color:var(--border2); color:var(--text); }
+.action-b.danger:hover { border-color:var(--red); color:var(--red); }
+
+/* ===== REPORTS PAGE ===== */
+.rep-c { display:flex; align-items:center; gap:1.25rem; padding:1rem 1.25rem; border:1px solid var(--border); border-radius:var(--r2); margin-bottom:0.75rem; cursor:pointer; transition:all 0.2s; }
+.rep-c:hover { border-color:var(--lime); transform:translateX(4px); }
+.rep-ico { font-size:1.75rem; }
+.rep-nm { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1rem; letter-spacing:0.5px; margin-bottom:3px; }
+.rep-mt { font-size:0.78rem; color:var(--text2); }
+.rep-arr { color:var(--text2); }
+
+/* ===== TOAST ===== */
+.toast-c { position:fixed; bottom:1.5rem; right:1.5rem; display:flex; flex-direction:column; gap:8px; }
+.toast { background:var(--surface); border:1px solid var(--border); border-radius:var(--r2); padding:12px 16px; display:flex; align-items:center; gap:10px; min-width:260px; max-width:360px; box-shadow:0 16px 48px rgba(0,0,0,0.5); animation:slideIn 0.3s ease both; font-size:0.875rem; }
+@keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+.toast.success { border-color:rgba(163,230,53,0.3); }
+.toast.error { border-color:rgba(255,69,96,0.3); }
+.toast.info { border-color:rgba(74,159,255,0.3); }
+.toast-ico { font-size:1.1rem; }
+.toast-msg { flex:1; }
+.toast-x { cursor:pointer; opacity:0.4; } .toast-x:hover{opacity:1}
+
+/* ===== IMG PREVIEW ===== */
+.imgp { display:flex; gap:8px; flex-wrap:wrap; margin-top:0.75rem; }
+.imgt { width:72px; height:72px; border-radius:var(--r); background:var(--surface2); border:1px solid var(--border); overflow:hidden; display:flex; align-items:center; justify-content:center; color:var(--text3); font-size:0.7rem; }
+.imgt img { width:100%; height:100%; object-fit:cover; }
+.mb-s { margin-bottom: 0.75rem; }
+.mb-m { margin-bottom: 1.25rem; }
+.mt-s { margin-top: 0.75rem; }
+.mt-m { margin-top: 1.25rem; }
+.flex-b { display:flex; align-items:center; justify-content:space-between; }
+.flex-g { display:flex; align-items:center; gap:8px; }
+
+/* ===== MOBILE TOGGLE BTN ===== */
+.mob-menu-btn {
+  display: none;
+  width: 38px; height: 38px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r); align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1.2rem; flex-shrink: 0;
+  transition: border-color 0.2s;
+}
+.mob-menu-btn:hover { border-color: var(--border2); }
+.sb-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65); backdrop-filter: blur(2px);
+}
+.sb-overlay.open { display: block; }
+
+/* ===== TABLE WRAPPER ===== */
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tbl { min-width: 580px; }
+
+/* ===== RESPONSIVE 900px ===== */
+@media (max-width: 900px) {
+  /* LANDING */
+  .land-nav { padding: 1rem 1.5rem; }
+  .land-nav-links a:not(:last-child) { display: none; }
+  .land-hero { flex-direction: column; padding: 2rem 1.5rem; gap: 2rem; }
+  .land-right { flex: none; width: 100%; max-width: 100%; }
+  .land-left { max-width: 100%; }
+  .land-title { font-size: clamp(4rem, 14vw, 7rem); }
+  .land-bg-text { font-size: 9rem; }
+  .land-stat-card { padding: 1rem 1.25rem; }
+  .stat-n { font-size: 2rem; }
+
+  /* SIDEBAR off-canvas */
+  .sb {
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 4px 0 40px rgba(0,0,0,0.6);
+  }
+  .sb.open { transform: translateX(0); }
+
+  /* MAIN full width */
+  .main { margin-left: 0 !important; }
+
+  /* TOPBAR */
+  .mob-menu-btn { display: flex; }
+  .topbar { padding: 0.75rem 1rem; gap: 0.75rem; }
+  .tb-title { font-size: 1rem; }
+
+  /* PAGES */
+  .page { padding: 1rem; }
+  .ph { margin-bottom: 1.25rem; }
+  .ph h1 { font-size: 1.35rem; }
+  .ph p { font-size: 0.82rem; }
+
+  /* GRIDS */
+  .metrics-g { grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+  .dg { grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .two-col { grid-template-columns: 1fr; gap: 1rem; }
+  .fgrid { grid-template-columns: 1fr; }
+  .ai-grid { grid-template-columns: repeat(2, 1fr) !important; }
+
+  /* MAP */
+  #leaflet-map { height: 240px !important; }
+  #leaflet-map-full { height: 300px !important; }
+  .map-ctrl-bar { gap: 0.35rem; }
+  .map-cb { font-size: 0.72rem; padding: 5px 9px; }
+  #map-stats { grid-template-columns: 1fr 1fr !important; gap: 0.75rem; }
+
+  /* AUTH */
+  .auth-box { padding: 1.75rem 1.25rem; border-radius: var(--r2); }
+
+  /* CHARTS */
+  .chart-area { height: 110px; }
+
+  /* DONUT */
+  .donut-wrap { flex-direction: column; align-items: flex-start; gap: 1rem; }
+
+  /* AI PANEL */
+  .ai-panel { padding: 1rem; }
+  .ai-hdr { flex-wrap: wrap; gap: 6px; }
+
+  /* FILTER BAR */
+  .fbar { flex-direction: column; }
+  .sinp, .ssel { width: 100%; }
+
+  /* PROFILE */
+  .prof-hdr { flex-direction: column; text-align: center; padding: 1.25rem; gap: 1rem; }
+  .tags { justify-content: center; }
+
+  /* MODAL */
+  .mob { padding: 1.25rem; border-radius: var(--r2); }
+  .mo { padding: 0.75rem; align-items: flex-end; }
+  .mob { max-height: 92vh; border-radius: var(--r2) var(--r2) 0 0; width: 100%; max-width: 100%; }
+
+  /* TOAST */
+  .toast-c { left: 0.75rem; right: 0.75rem; bottom: 1rem; }
+  .toast { min-width: unset; width: 100%; }
+
+  /* CARD */
+  .card { padding: 1rem; }
+
+  /* METRIC CARD */
+  .mc { padding: 1rem 1.25rem; }
+  .mc-num { font-size: 2rem; }
+
+  /* ROUTE CARD */
+  .route-c { padding: 0.875rem; }
+}
+
+@media (max-width: 540px) {
+  .metrics-g { grid-template-columns: 1fr 1fr; }
+  .mc-num { font-size: 1.8rem; }
+  .land-title { font-size: clamp(3rem, 17vw, 5rem); }
+  .land-cta { flex-direction: column; gap: 0.75rem; }
+  .btn-lime, .btn-ghost { width: 100%; justify-content: center; }
+  .ai-grid { grid-template-columns: 1fr !important; }
+  .role-grid { gap: 0.5rem; }
+  .auth-tabs { font-size: 0.85rem; }
+}
+
+@media (max-width: 380px) {
+  .metrics-g { grid-template-columns: 1fr; }
+  .page { padding: 0.75rem; }
+  .topbar { padding: 0.75rem; }
+}
+
+</style>
+</head>
+<body>
+
+<section id="landing">
+  <div class="land-noise"></div>
+  <nav class="land-nav">
+    <div class="land-logo">UrbanEye</div>
+    <div class="land-nav-links">
+      <a>Recursos</a>
+      <a>Municípios</a>
+      <a>Sobre</a>
+      <button class="btn-lime" onclick="goToAuth()" style="padding:10px 24px;font-size:0.85rem">Acessar →</button>
+    </div>
+  </nav>
+  <div class="land-hero">
+    <div class="land-left">
+      <div class="land-eyebrow"><span></span> Sistema Inteligente de Gestão Urbana</div>
+      <h1 class="land-title">URBAN<br><span class="accent">EYE</span><br><span class="stroke">RECIFE</span></h1>
+      <p class="land-desc">Conecte cidadãos à prefeitura com IA real para classificar ocorrências e mapa interativo com sua localização.</p>
+      <div class="land-cta">
+        <button class="btn-lime" onclick="goToAuth()">Acessar Sistema</button>
+        <button class="btn-ghost" onclick="goToAuth('demo')">Demo Rápido →</button>
+      </div>
+    </div>
+    <div class="land-right">
+      <div class="land-stat-card c1">
+        <div><div class="stat-n" id="cnt1">0</div><div class="stat-lbl">Ocorrências Resolvidas</div></div>
+        <div class="stat-ico">✅</div>
+      </div>
+      <div class="land-stat-card c2">
+        <div><div class="stat-n" id="cnt2">0</div><div class="stat-lbl">Cidadãos Ativos</div></div>
+        <div class="stat-ico">👥</div>
+      </div>
+      <div class="land-stat-card c3">
+        <div><div class="stat-n" id="cnt3">0</div><div class="stat-lbl">Municípios Conectados</div></div>
+        <div class="stat-ico">🏛️</div>
+      </div>
+    </div>
+  </div>
+  <div class="land-bg-text">UE</div>
+</section>
+
+<section id="auth">
+  <div class="auth-box">
+    <div class="auth-logo">UrbanEye</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login',this)">Login</div>
+      <div class="auth-tab" onclick="switchTab('register',this)">Cadastro</div>
+    </div>
+    <div id="login-form">
+      <div class="role-grid mb-m">
+        <button class="role-card active" id="rc-citizen" onclick="selRole('citizen')">
+          <div class="ri">👤</div><div class="rn">Cidadão</div>
+        </button>
+        <button class="role-card" id="rc-admin" onclick="selRole('admin')">
+          <div class="ri">🏛️</div><div class="rn">Gestor</div>
+        </button>
+      </div>
+      <div class="fi mb-s"><label class="fl">E-mail</label><input type="email" id="le" placeholder="seu@email.com" value="cidadao@urbaneye.br"></div>
+      <div class="fi mb-m"><label class="fl">Senha</label><input type="password" id="lp" placeholder="••••••••" value="123456"></div>
+      <button class="submit-b" style="width:100%" onclick="doLogin()">Entrar no Sistema →</button>
+      <p class="auth-hint">Demo: qualquer email/senha — escolha papel acima</p>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="fi mb-s"><label class="fl">Nome Completo</label><input type="text" id="rn" placeholder="João Silva"></div>
+      <div class="fi mb-s"><label class="fl">E-mail</label><input type="email" id="re" placeholder="seu@email.com"></div>
+      <div class="fi mb-m"><label class="fl">Senha</label><input type="password" id="rp" placeholder="••••••••"></div>
+      <button class="submit-b" style="width:100%" onclick="doRegister()">Criar Conta →</button>
+    </div>
+  </div>
+</section>
+
+<div id="app">
+  <div class="app-wrap">
+    <aside class="sb" id="sidebar">
+      <div class="sb-logo"><div class="sb-logo-dot"></div>UrbanEye</div>
+      <div class="sb-user">
+        <div class="ava" id="sb-ava" style="background:var(--lime)">U</div>
+        <div><div class="sb-uname" id="sb-name">Usuário</div><div class="sb-urole" id="sb-role">Cidadão</div></div>
+      </div>
+      <nav class="sb-nav" id="sb-nav"></nav>
+      <div class="sb-footer"><button class="sb-logout" onclick="logout()">⎋ Sair do Sistema</button></div>
+    </aside>
+    <div class="main">
+      <div class="sb-overlay" id="sb-overlay" onclick="closeSb()"></div>
+      <div class="topbar">
+        <div class="mob-menu-btn" onclick="openSb()">☰</div>
+        <div class="tb-title" id="page-title">Dashboard</div>
+        <div class="tb-actions">
+          <div class="ib" onclick="nav('notifications')">🔔<span class="ndot"></span></div>
+          <div class="ib" onclick="nav('profile')">👤</div>
+        </div>
+      </div>
+
+      <div class="page" id="page-dashboard-citizen">
+        <div class="ph"><h1>Painel do Cidadão</h1><p>Acompanhe suas ocorrências e o estado da sua cidade</p></div>
+        <div class="metrics-g">
+          <div class="mc"><div class="mc-top"><span class="mc-icon">📋</span><span class="mc-trend up">+2 mês</span></div><div class="mc-num" style="color:var(--lime)">7</div><div class="mc-lbl">Minhas Ocorrências</div><div class="mc-bar" style="background:var(--lime);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">✅</span><span class="mc-trend up">57%</span></div><div class="mc-num" style="color:var(--teal)">4</div><div class="mc-lbl">Resolvidas</div><div class="mc-bar" style="background:var(--teal);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">⏳</span><span class="mc-trend neutral">—</span></div><div class="mc-num" style="color:var(--orange)">2</div><div class="mc-lbl">Em Análise</div><div class="mc-bar" style="background:var(--orange);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">🚨</span><span class="mc-trend down">urgente</span></div><div class="mc-num" style="color:var(--red)">1</div><div class="mc-lbl">Críticas</div><div class="mc-bar" style="background:var(--red);opacity:0.15"></div></div>
+        </div>
+        <div class="dg">
+          <div class="card"><div class="card-h">Ocorrências Recentes</div><div id="cit-recent"></div></div>
+          <div class="card"><div class="card-h">Por Categoria</div><div class="donut-wrap mt-s"><svg viewBox="0 0 100 100" width="100" height="100" id="d1-svg"></svg><div class="donut-leg" id="d1-leg"></div></div></div>
+        </div>
+        <div class="card"><div class="card-h">Atividade — 7 Dias</div><div class="chart-area" id="cit-chart"></div></div>
+      </div>
+
+      <div class="page" id="page-report">
+        <div class="ph"><h1>Registrar Ocorrência</h1><p>Informe um problema urbano — a IA vai classificar automaticamente</p></div>
+        <div class="card">
+          <div class="fgrid">
+            <div class="fg">
+              <label>Título da Ocorrência *</label>
+              <input type="text" id="rep-title" placeholder="Ex: Buraco na calçada" oninput="scheduleAI()">
+            </div>
+            <div class="fg">
+              <label>Categoria (auto ou manual)</label>
+              <select id="rep-cat">
+                <option value="">← IA irá sugerir...</option>
+                <option value="asfalto">🛣️ Asfalto / Via</option>
+                <option value="iluminacao">💡 Iluminação</option>
+                <option value="limpeza">🗑️ Limpeza</option>
+                <option value="acessibilidade">♿ Acessibilidade</option>
+                <option value="sinalizacao">🚦 Sinalização</option>
+                <option value="verde">🌳 Áreas Verdes</option>
+                <option value="agua">💧 Água / Esgoto</option>
+                <option value="outro">📌 Outro</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Prioridade (auto ou manual)</label>
+              <select id="rep-priority">
+                <option value="low">🟢 Baixa</option>
+                <option value="medium" selected>🟡 Média</option>
+                <option value="high">🔴 Alta / Urgente</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Localização GPS</label>
+              <button class="gps-b" onclick="getGPS()">📍 <span id="gps-txt">Capturar minha localização</span></button>
+            </div>
+            <div class="fg">
+              <label>Endereço (Manual)</label>
+              <input type="text" id="rep-addr" placeholder="Rua, número, bairro">
+            </div>
+            <div class="fg">
+              <label>Bairro</label>
+              <input type="text" id="rep-bairro" placeholder="Nome do bairro">
+            </div>
+            <div class="fg fg-full">
+              <label>Descrição Detalhada * (quanto mais detalhes, melhor a classificação da IA)</label>
+              <textarea id="rep-desc" placeholder="Descreva o problema: há quanto tempo existe, risco que representa, impacto nos moradores..." oninput="scheduleAI()"></textarea>
+            </div>
+          </div>
+
+          <div class="ai-classify" id="ai-box">
+            <div class="ai-classify-icon">🤖</div>
+            <div class="ai-classify-content">
+              <div class="ai-classify-title" id="ai-box-title">Analisando...</div>
+              <div class="ai-classify-body" id="ai-box-body"></div>
+              <div class="ai-classify-tags" id="ai-box-tags"></div>
+            </div>
+          </div>
+
+          <div class="fg fg-full mt-m">
+            <label>Fotos / Evidências</label>
+            <div class="upload-z" onclick="triggerUp()">
+              <div class="ui">📸</div>
+              <p>Clique para adicionar fotos</p>
+              <p style="font-size:0.75rem;opacity:0.5;margin-top:4px">JPG, PNG — máx 10MB</p>
+            </div>
+            <input type="file" id="file-in" accept="image/*" multiple style="display:none" onchange="handleFiles(this)">
+            <div class="imgp" id="img-prev"></div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+            <button class="submit-b" onclick="submitReport()">📤 Enviar Ocorrência</button>
+            <button class="action-b" onclick="clearForm()">✕ Limpar</button>
+            <span style="font-size:0.8rem;color:var(--text3)">* obrigatórios</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-map">
+        <div class="ph"><h1>Mapa de Ocorrências</h1><p>Visualize todos os problemas reportados em tempo real</p></div>
+        <div class="map-ctrl-bar">
+          <button class="map-cb active" onclick="fmap('all',this)">Todos</button>
+          <button class="map-cb" onclick="fmap('asfalto',this)">🛣️ Asfalto</button>
+          <button class="map-cb" onclick="fmap('iluminacao',this)">💡 Iluminação</button>
+          <button class="map-cb" onclick="fmap('limpeza',this)">🗑️ Limpeza</button>
+          <button class="map-cb" onclick="fmap('acessibilidade',this)">♿ Acessibilidade</button>
+          <button class="map-cb" onclick="fmap('sinalizacao',this)">🚦 Sinalização</button>
+        </div>
+        <div class="map-wrap"><div id="leaflet-map-full"></div></div>
+        <div id="map-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:1rem"></div>
+      </div>
+
+      <div class="page" id="page-my-reports">
+        <div class="ph"><h1>Minhas Ocorrências</h1><p>Acompanhe o status de cada problema reportado</p></div>
+        <div class="fbar">
+          <input class="sinp" type="text" placeholder="🔍  Buscar..." oninput="filterTbl(this.value)">
+          <select class="ssel" onchange="filterSt(this.value)"><option value="">Todos status</option><option value="pending">Pendente</option><option value="in-progress">Em andamento</option><option value="resolved">Resolvida</option><option value="critical">Crítica</option></select>
+          <select class="ssel" onchange="filterCat(this.value)"><option value="">Todas categorias</option><option value="asfalto">Asfalto</option><option value="iluminacao">Iluminação</option><option value="limpeza">Limpeza</option><option value="acessibilidade">Acessibilidade</option></select>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="tbl-wrap"><table class="tbl" id="reps-tbl"><thead><tr><th>ID</th><th>Título</th><th>Categoria</th><th>Status</th><th>Prioridade</th><th>Data</th><th></th></tr></thead><tbody id="reps-body"></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-accessibility">
+        <div class="ph"><h1>Mobilidade Inclusiva</h1><p>Avalie rotas e informações de acessibilidade urbana</p></div>
+        <div class="two-col mb-m">
+          <div class="card">
+            <div class="card-h">Calcular Rota Acessível</div>
+            <div class="fg mb-s"><label>Ponto de Partida</label><input type="text" placeholder="Endereço de origem"></div>
+            <div class="fg mb-s"><label>Destino</label><input type="text" placeholder="Endereço de destino"></div>
+            <div class="fg mb-m"><label>Necessidade</label><select><option>♿ Cadeira de rodas</option><option>🦯 Deficiência visual</option><option>🩺 Mobilidade reduzida</option><option>👶 Carrinho de bebê</option></select></div>
+            <button class="submit-b" onclick="calcRoute()">🗺️ Calcular Rota</button>
+          </div>
+          <div class="card"><div class="card-h">Indicadores de Acessibilidade</div><div id="acc-ind"></div></div>
+        </div>
+        <div class="card"><div class="card-h">Rotas Sugeridas</div><div id="routes-list" class="mt-s"></div></div>
+      </div>
+
+      <div class="page" id="page-dashboard-admin">
+        <div class="ph"><h1>Painel Administrativo</h1><p>Monitoramento em tempo real — Gestão Urbana Inteligente</p></div>
+        <div class="metrics-g">
+          <div class="mc"><div class="mc-top"><span class="mc-icon">📊</span><span class="mc-trend up">+12%</span></div><div class="mc-num" style="color:var(--lime)" id="adm-total">0</div><div class="mc-lbl">Total Ocorrências</div><div class="mc-bar" style="background:var(--lime);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">🚨</span><span class="mc-trend down">urgente</span></div><div class="mc-num" style="color:var(--red)" id="adm-crit">0</div><div class="mc-lbl">Críticas</div><div class="mc-bar" style="background:var(--red);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">⚙️</span><span class="mc-trend up">+8%</span></div><div class="mc-num" style="color:var(--blue)" id="adm-prog">0</div><div class="mc-lbl">Em Andamento</div><div class="mc-bar" style="background:var(--blue);opacity:0.15"></div></div>
+          <div class="mc"><div class="mc-top"><span class="mc-icon">✅</span><span class="mc-trend up">72%</span></div><div class="mc-num" style="color:var(--teal)" id="adm-res">0</div><div class="mc-lbl">Resolvidas / 30d</div><div class="mc-bar" style="background:var(--teal);opacity:0.15"></div></div>
+        </div>
+        <div class="ai-panel">
+          <div class="ai-hdr"><span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:1px;">🤖 IA — Classificação Automática</span><span class="ai-badge">ATIVO</span></div>
+          <p style="font-size:0.82rem;color:var(--text2);margin-bottom:1rem">A IA analisa título e descrição das ocorrências via API Anthropic, classificando categoria e urgência automaticamente.</p>
+          <div class="ai-grid" id="adm-ai-grid"></div>
+        </div>
+        <div class="dg">
+          <div class="card"><div class="card-h">Ocorrências por Mês</div><div class="chart-area" id="adm-chart"></div></div>
+          <div class="card"><div class="card-h">Status Atual</div><div class="donut-wrap mt-s"><svg viewBox="0 0 100 100" width="100" height="100" id="d2-svg"></svg><div class="donut-leg" id="d2-leg"></div></div></div>
+        </div>
+        <div class="card"><div class="card-h">Mapa — Concentração de Ocorrências</div><div class="map-wrap mt-s"><div id="leaflet-map" style="height:280px"></div></div></div>
+      </div>
+
+      <div class="page" id="page-manage">
+        <div class="ph"><h1>Gerenciar Ocorrências</h1><p>Priorize, atribua e resolva demandas urbanas</p></div>
+        <div class="fbar">
+          <input class="sinp" type="text" placeholder="🔍  Buscar...">
+          <select class="ssel"><option>Todos status</option><option>Pendente</option><option>Em andamento</option><option>Resolvida</option></select>
+          <select class="ssel"><option>Todas categorias</option><option>Asfalto</option><option>Iluminação</option><option>Limpeza</option></select>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="tbl-wrap">
+            <table class="tbl"><thead><tr><th>ID</th><th>Título</th><th>Categoria</th><th>Cidadão</th><th>Status</th><th>Prioridade</th><th>Data</th><th>Ações</th></tr></thead><tbody id="adm-body"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-reports">
+        <div class="ph"><h1>Relatórios</h1><p>Análises para planejamento urbano estratégico</p></div>
+        <div class="two-col mb-m">
+          <div class="card">
+            <div class="card-h">Gerar Relatório</div>
+            <div class="fg mb-s"><label>Período</label><select><option>Último mês</option><option>Trimestre</option><option>Semestre</option><option>Ano atual</option></select></div>
+            <div class="fg mb-s"><label>Tipo</label><select><option>Geral</option><option>Por Categoria</option><option>Por Bairro</option><option>Tendências</option></select></div>
+            <div class="fg mb-m"><label>Formato</label><select><option>PDF</option><option>CSV</option><option>Excel</option></select></div>
+            <button class="submit-b" onclick="genReport()">📊 Gerar Relatório</button>
+          </div>
+          <div class="card"><div class="card-h">Insights da IA</div><div id="ai-insights" class="mt-s"></div></div>
+        </div>
+        <div class="card"><div class="card-h">Relatórios Recentes</div><div id="rep-list" class="mt-s"></div></div>
+      </div>
+
+      <div class="page" id="page-notifications">
+        <div class="ph"><h1>Notificações</h1><p>Atualizações sobre suas ocorrências e alertas</p></div>
+        <div class="card" style="padding:0;overflow:hidden"><div id="notif-list"></div></div>
+      </div>
+
+      <div class="page" id="page-profile">
+        <div class="ph"><h1>Meu Perfil</h1><p>Gerencie suas informações pessoais</p></div>
+        <div class="prof-hdr">
+          <div class="ava-lg" id="prof-ava" style="background:var(--lime)">U</div>
+          <div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.6rem;letter-spacing:1px" id="prof-name">Usuário</div>
+            <div style="color:var(--text2);margin-top:3px;font-size:0.875rem" id="prof-email">email@exemplo.com</div>
+            <div class="tags"><span class="tag" id="prof-rtag">Cidadão</span><span class="tag">Recife, PE</span><span class="tag">Ativo 2024</span></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card"><div class="card-h">Dados Pessoais</div>
+            <div class="fg mb-s mt-s"><label>Nome</label><input type="text" id="ed-name"></div>
+            <div class="fg mb-s"><label>E-mail</label><input type="email" id="ed-email"></div>
+            <div class="fg mb-s"><label>Telefone</label><input type="text" placeholder="(81) 99999-0000"></div>
+            <div class="fg mb-m"><label>Bairro</label><input type="text" placeholder="Seu bairro"></div>
+            <button class="submit-b" onclick="saveProf()">💾 Salvar</button>
+          </div>
+          <div class="card"><div class="card-h">Segurança</div>
+            <div class="fg mb-s mt-s"><label>Senha Atual</label><input type="password" placeholder="••••••••"></div>
+            <div class="fg mb-s"><label>Nova Senha</label><input type="password" placeholder="••••••••"></div>
+            <div class="fg mb-m"><label>Confirmar</label><input type="password" placeholder="••••••••"></div>
+            <button class="submit-b" onclick="toast('Senha atualizada!','success')">🔐 Atualizar</button>
+          </div>
+        </div>
+      </div>
+
+    </div></div></div><div class="mo" id="modal">
+  <div class="mob">
+    <div class="mob-hdr"><div class="mob-title" id="modal-title">Detalhes</div><button class="mob-cls" onclick="closeModal()">✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast-c" id="toast-c"></div>
+
+<script>
+// ================================================================
+// STATE & DATA
+// ================================================================
+const S = { role:'citizen', user:null, page:'', mapFilter:'all', leafMap:null, leafMapFull:null };
+
+const CATS = {
+  asfalto:      { label:'Asfalto / Via',    emoji:'🛣️', color:'#f5a623' },
+  iluminacao:   { label:'Iluminação',       emoji:'💡', color:'#ffd700' },
+  limpeza:      { label:'Limpeza',          emoji:'🗑️', color:'#00d4aa' },
+  acessibilidade:{label:'Acessibilidade',   emoji:'♿', color:'#4a9fff' },
+  sinalizacao:  { label:'Sinalização',      emoji:'🚦', color:'#ff6b6b' },
+  verde:        { label:'Áreas Verdes',     emoji:'🌳', color:'#4ade80' },
+  agua:         { label:'Água / Esgoto',    emoji:'💧', color:'#38bdf8' },
+  outro:        { label:'Outro',            emoji:'📌', color:'#9ca3af' },
+};
+
+// Recife neighborhoods approximate coords
+const BAIRROS_COORDS = {
+  'Boa Viagem': [-8.1190, -34.9010],
+  'Iputinga': [-8.0602, -34.9355],
+  'Jordão': [-8.1050, -34.9225],
+  'Imbiribeira': [-8.1052, -34.9130],
+  'Afogados': [-8.0870, -34.9140],
+  'Pina': [-8.1091, -34.8944],
+  'Casa Forte': [-8.0345, -34.9243],
+  'Dois Unidos': [-7.9956, -34.8918],
+  'Vasco da Gama': [-8.0500, -34.8980],
+  'Mustardinha': [-8.0751, -34.9412],
+  'Centro': [-8.0631, -34.8711],
+  'Derby': [-8.0531, -34.8984],
+  'Torre': [-8.0502, -34.9056],
+};
+
+const REPORTS_INITIAL = [
+  { id:'OCC-001', title:'Buraco na Av. Caxangá', cat:'asfalto', status:'critical', priority:'high', citizen:'Ana Lima', date:'2025-07-18', desc:'Buraco de grande porte na pista, risco de acidentes graves para motos e ciclistas. Cratera com mais de 50cm de diâmetro.', bairro:'Iputinga', lat:-8.0602, lng:-34.9355 },
+  { id:'OCC-002', title:'Lâmpada queimada Rua do Rangel', cat:'iluminacao', status:'pending', priority:'medium', citizen:'Carlos Melo', date:'2025-07-17', desc:'Três postes sem luz há mais de uma semana na Rua do Rangel.', bairro:'Boa Viagem', lat:-8.1190, lng:-34.9010 },
+  { id:'OCC-003', title:'Lixo acumulado Bairro Jordão', cat:'limpeza', status:'in-progress', priority:'medium', citizen:'Maria Silva', date:'2025-07-16', desc:'Entulho e lixo doméstico acumulado há 15 dias sem coleta.', bairro:'Jordão', lat:-8.1050, lng:-34.9225 },
+  { id:'OCC-004', title:'Calçada sem rampa para cadeirante', cat:'acessibilidade', status:'pending', priority:'high', citizen:'João Pedro', date:'2025-07-15', desc:'Ausência de rampa de acessibilidade na entrada da UBS. Pessoas em cadeira de rodas não conseguem entrar.', bairro:'Imbiribeira', lat:-8.1052, lng:-34.9130 },
+  { id:'OCC-005', title:'Semáforo apagado no cruzamento', cat:'sinalizacao', status:'resolved', priority:'low', citizen:'Fernanda Costa', date:'2025-07-12', desc:'Semáforo apagado no cruzamento causando risco de colisões.', bairro:'Afogados', lat:-8.0870, lng:-34.9140 },
+  { id:'OCC-006', title:'Vazamento de água na calçada', cat:'agua', status:'in-progress', priority:'high', citizen:'Roberto Neves', date:'2025-07-11', desc:'Vazamento contínuo há 3 dias desperdiçando muita água tratada.', bairro:'Pina', lat:-8.1091, lng:-34.8944 },
+  { id:'OCC-007', title:'Árvore caída bloqueando rua', cat:'verde', status:'resolved', priority:'medium', citizen:'Lucia Alves', date:'2025-07-10', desc:'Árvore caiu após tempestade e bloqueou parte da rua principal.', bairro:'Casa Forte', lat:-8.0345, lng:-34.9243 },
+  { id:'OCC-008', title:'Cratera Estrada dos Remédios', cat:'asfalto', status:'critical', priority:'high', citizen:'Paulo Souza', date:'2025-07-19', desc:'Cratera que ocupa meia pista, risco iminente de acidentes graves.', bairro:'Dois Unidos', lat:-7.9956, lng:-34.8918 },
+  { id:'OCC-009', title:'Rua completamente escura', cat:'iluminacao', status:'pending', priority:'medium', citizen:'Sara Vieira', date:'2025-07-09', desc:'Rua inteira sem iluminação, sensação de total insegurança para moradores.', bairro:'Vasco da Gama', lat:-8.0500, lng:-34.8980 },
+  { id:'OCC-010', title:'Canal entupido com lixo', cat:'limpeza', status:'critical', priority:'high', citizen:'Marcos Lima', date:'2025-07-20', desc:'Canal completamente entupido com lixo, risco de alagamento para dezenas de casas.', bairro:'Mustardinha', lat:-8.0751, lng:-34.9412 },
+];
+
+let REPORTS = JSON.parse(localStorage.getItem('ue_v2_reports') || 'null') || [...REPORTS_INITIAL];
+function saveR() { localStorage.setItem('ue_v2_reports', JSON.stringify(REPORTS)); }
+
+// ================================================================
+// LANDING ANIMATION
+// ================================================================
+function animNum(el, n) {
+  let c=0; const s=Math.ceil(n/60);
+  const iv=setInterval(()=>{ c=Math.min(c+s,n); el.textContent=c.toLocaleString('pt-BR'); if(c>=n)clearInterval(iv); },20);
+}
+window.addEventListener('load',()=>{
+  animNum(document.getElementById('cnt1'),12847);
+  animNum(document.getElementById('cnt2'),4312);
+  animNum(document.getElementById('cnt3'),23);
+});
+
+// ================================================================
+// AUTH
+// ================================================================
+let _role = 'citizen';
+function selRole(r) {
+  _role = r;
+  document.getElementById('rc-citizen').classList.toggle('active', r==='citizen');
+  document.getElementById('rc-admin').classList.toggle('active', r==='admin');
+}
+function switchTab(t, el) {
+  document.querySelectorAll('.auth-tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('login-form').style.display = t==='login'?'':'none';
+  document.getElementById('register-form').style.display = t==='register'?'':'none';
+}
+function goToAuth(mode) {
+  document.getElementById('landing').style.display='none';
+  document.getElementById('auth').style.display='flex';
+  if(mode==='demo') setTimeout(()=>{
+    _role='citizen';
+    S.user={name:'Demo Cidadão',email:'demo@urbaneye.br',role:'citizen'};
+    launch();
+  },200);
+}
+function doLogin() {
+  const e=document.getElementById('le').value.trim();
+  if(!e){toast('Informe um e-mail','error');return;}
+  S.user={name:e.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,l=>l.toUpperCase()),email:e,role:_role};
+  launch();
+}
+function doRegister() {
+  const n=document.getElementById('rn').value.trim(),e=document.getElementById('re').value.trim();
+  if(!n||!e){toast('Preencha nome e e-mail','error');return;}
+  S.user={name:n,email:e,role:'citizen'};
+  toast('Conta criada! 🎉','success');
+  setTimeout(launch,600);
+}
+function logout() {
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth').style.display='flex';
+}
+
+// ================================================================
+// LAUNCH
+// ================================================================
+function launch() {
+  document.getElementById('auth').style.display='none';
+  document.getElementById('app').style.display='block';
+  const u=S.user;
+  const ini=u.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const col=u.role==='admin'?'var(--blue)':'var(--lime)';
+  ['sb-ava','prof-ava'].forEach(id=>{ const el=document.getElementById(id); el.textContent=ini; el.style.background=col; });
+  document.getElementById('sb-name').textContent=u.name;
+  document.getElementById('sb-role').textContent=u.role==='admin'?'Gestor Público':'Cidadão';
+  document.getElementById('prof-name').textContent=u.name;
+  document.getElementById('prof-email').textContent=u.email;
+  document.getElementById('ed-name').value=u.name;
+  document.getElementById('ed-email').value=u.email;
+  document.getElementById('prof-rtag').textContent=u.role==='admin'?'Gestor Público':'Cidadão';
+  buildNav(u.role);
+  nav(u.role==='admin'?'dashboard-admin':'dashboard-citizen');
+  toast(`Bem-vindo(a), ${u.name.split(' ')[0]}! 👋`,'success');
+}
+
+// ================================================================
+// NAV
+// ================================================================
+const CN=[
+  {id:'dashboard-citizen',l:'Início',i:'🏠',s:'Principal'},
+  {id:'report',l:'Registrar Ocorrência',i:'📝',s:'Principal'},
+  {id:'map',l:'Mapa Interativo',i:'🗺️',s:'Principal'},
+  {id:'my-reports',l:'Minhas Ocorrências',i:'📋',s:'Ocorrências'},
+  {id:'accessibility',l:'Mobilidade Inclusiva',i:'♿',s:'Ocorrências'},
+  {id:'notifications',l:'Notificações',i:'🔔',s:'Conta',b:'3'},
+  {id:'profile',l:'Meu Perfil',i:'👤',s:'Conta'},
+];
+const AN=[
+  {id:'dashboard-admin',l:'Dashboard',i:'📊',s:'Gestão'},
+  {id:'manage',l:'Gerenciar',i:'⚙️',s:'Gestão',b:'12'},
+  {id:'map',l:'Mapa de Calor',i:'🗺️',s:'Gestão'},
+  {id:'reports',l:'Relatórios',i:'📑',s:'Análise'},
+  {id:'notifications',l:'Alertas',i:'🔔',s:'Sistema',b:'5'},
+  {id:'profile',l:'Perfil',i:'👤',s:'Sistema'},
+];
+function buildNav(role) {
+  const nav=document.getElementById('sb-nav'); nav.innerHTML='';
+  const items=role==='admin'?AN:CN; let ls='';
+  items.forEach(it=>{
+    if(it.s!==ls){ nav.innerHTML+=`<div class="sb-section">${it.s}</div>`; ls=it.s; }
+    nav.innerHTML+=`<div class="sb-item" id="n-${it.id}" onclick="nav('${it.id}')"><span class="si">${it.i}</span>${it.l}${it.b?`<span class="sb-badge">${it.b}</span>`:''}</div>`;
+  });
+}
+const PAGE_TITLES={
+  'dashboard-citizen':'Início','report':'Registrar Ocorrência','map':'Mapa Interativo',
+  'my-reports':'Minhas Ocorrências','accessibility':'Mobilidade Inclusiva',
+  'dashboard-admin':'Dashboard Admin','manage':'Gerenciar Ocorrências',
+  'reports':'Relatórios','notifications':'Notificações','profile':'Meu Perfil',
+};
+function nav(id) {
+  document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active'));
+  const ni=document.getElementById('n-'+id); if(ni) ni.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page-'+id); if(pg) pg.classList.add('active');
+  S.page=id;
+  document.getElementById('page-title').textContent=PAGE_TITLES[id]||id;
+  closeSb();
+  if(id==='dashboard-citizen') initCitDash();
+  if(id==='dashboard-admin') initAdmDash();
+  if(id==='map') initMapPage();
+  if(id==='my-reports') renderMyReps();
+  if(id==='manage') renderManage();
+  if(id==='notifications') renderNotifs();
+  if(id==='accessibility') renderAcc();
+  if(id==='reports') renderReportsPage();
+}
+
+// ================================================================
+// CITIZEN DASHBOARD
+// ================================================================
+function initCitDash() {
+  const el=document.getElementById('cit-recent'); if(!el)return;
+  el.innerHTML=REPORTS.slice(0,4).map(r=>`
+    <div class="route-c" onclick="showDetail('${r.id}')">
+      <div class="route-ico">${CATS[r.cat]?.emoji||'📌'}</div>
+      <div class="route-info"><div class="route-nm">${r.title}</div><div class="route-mt">${r.bairro} · ${fmtDate(r.date)}</div></div>
+      <div>${sBadge(r.status)}</div>
+    </div>`).join('');
+  drawDonut('d1-svg','d1-leg');
+  drawBar('cit-chart',[3,5,2,8,4,7,6],['Seg','Ter','Qua','Qui','Sex','Sab','Dom'],'var(--lime)');
+}
+
+// ================================================================
+// ADMIN DASHBOARD
+// ================================================================
+function initAdmDash() {
+  document.getElementById('adm-total').textContent=REPORTS.length;
+  document.getElementById('adm-crit').textContent=REPORTS.filter(r=>r.status==='critical').length;
+  document.getElementById('adm-prog').textContent=REPORTS.filter(r=>r.status==='in-progress').length;
+  document.getElementById('adm-res').textContent=REPORTS.filter(r=>r.status==='resolved').length;
+  const aiD=[{cat:'Asfalto',pct:34,c:'var(--orange)'},{cat:'Iluminação',pct:21,c:'var(--lime)'},{cat:'Limpeza',pct:18,c:'var(--teal)'},{cat:'Acessibilidade',pct:14,c:'var(--blue)'},{cat:'Outros',pct:13,c:'var(--text2)'}];
+  document.getElementById('adm-ai-grid').innerHTML=aiD.map(a=>`<div class="ai-item"><div class="ai-pct" style="color:${a.c}">${a.pct}%</div><div class="ai-cat">${a.cat}</div><div class="pb"><div class="pf" style="width:${a.pct}%;background:${a.c}"></div></div></div>`).join('');
+  drawBar('adm-chart',[12,18,9,24,16,21,19,28,14,22,17,25],['J','F','M','A','M','J','J','A','S','O','N','D'],'var(--blue)');
+  drawDonut('d2-svg','d2-leg');
+  setTimeout(()=>initLeaflet('leaflet-map', -8.063, -34.885, 12), 100);
+}
+
+// ================================================================
+// LEAFLET MAPS
+// ================================================================
+function initLeaflet(containerId, lat, lng, zoom) {
+  const el = document.getElementById(containerId);
+  if (!el || el._leaflet_id) return;
+  const m = L.map(containerId, { zoomControl: true, scrollWheelZoom: false }).setView([lat, lng], zoom);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+    subdomains: 'abcd', maxZoom: 19,
+  }).addTo(m);
+  if (containerId === 'leaflet-map') S.leafMap = m;
+  if (containerId === 'leaflet-map-full') S.leafMapFull = m;
+  addMarkersToMap(m, containerId);
+  return m;
+}
+
+function addMarkersToMap(m, id) {
+  m.eachLayer(l => { if (l instanceof L.Marker || l instanceof L.CircleMarker) m.removeLayer(l); });
+  const filtered = id === 'leaflet-map-full' && S.mapFilter !== 'all'
+    ? REPORTS.filter(r => r.cat === S.mapFilter)
+    : REPORTS;
+  filtered.forEach(r => {
+    if (!r.lat || !r.lng) return;
+    const col = r.status==='critical'?'#ff4560':r.status==='resolved'?'#a3e635':r.status==='in-progress'?'#4a9fff':'#ff8c42';
+    const cat = CATS[r.cat];
+    const marker = L.circleMarker([r.lat, r.lng], {
+      radius: r.priority==='high'?10:r.priority==='medium'?8:6,
+      fillColor: col, color: 'rgba(0,0,0,0.4)', weight: 2,
+      opacity: 1, fillOpacity: 0.85,
+    }).addTo(m);
+    marker.bindPopup(`
+      <div class="pop-title">${cat?.emoji||''} ${r.title}</div>
+      <div class="pop-row">📍 ${r.bairro}</div>
+      <div class="pop-row">${sBadge(r.status)} &nbsp; ${pBadge(r.priority)}</div>
+      <div class="pop-row">📅 ${fmtDate(r.date)}</div>
+      <div style="margin-top:8px;font-size:0.78rem;color:#8892a4;line-height:1.4">${r.desc.slice(0,100)}${r.desc.length>100?'…':''}</div>
+      <button onclick="showDetail('${r.id}')" style="margin-top:10px;background:rgba(163,230,53,0.12);border:1px solid rgba(163,230,53,0.3);color:#a3e635;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:0.78rem;font-family:Barlow,sans-serif">Ver Detalhes →</button>
+    `);
+  });
+}
+
+function initMapPage() {
+  setTimeout(() => {
+    const el = document.getElementById('leaflet-map-full');
+    if (!el) return;
+    if (!el._leaflet_id) {
+      initLeaflet('leaflet-map-full', -8.063, -34.885, 12);
+    } else if (S.leafMapFull) {
+      addMarkersToMap(S.leafMapFull, 'leaflet-map-full');
+      setTimeout(() => S.leafMapFull.invalidateSize(), 100);
+    }
+    // Map stats
+    const stats = document.getElementById('map-stats');
+    if (stats) {
+      const cats = ['asfalto','iluminacao','limpeza','acessibilidade'];
+      stats.innerHTML = cats.map(c=>{
+        const cnt = REPORTS.filter(r=>r.cat===c).length;
+        const cat = CATS[c];
+        return `<div class="mc" style="cursor:pointer" onclick="fmap('${c}',null)"><div class="mc-top"><span class="mc-icon">${cat.emoji}</span></div><div class="mc-num" style="color:${cat.color};font-size:1.8rem">${cnt}</div><div class="mc-lbl">${cat.label}</div></div>`;
+      }).join('');
+    }
+  }, 200);
+}
+
+function fmap(cat, btn) {
+  S.mapFilter = cat;
+  document.querySelectorAll('.map-cb').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (S.leafMapFull) addMarkersToMap(S.leafMapFull, 'leaflet-map-full');
+}
+
+// GPS location
+let _gpsLat = null, _gpsLng = null;
+function getGPS() {
+  const txt = document.getElementById('gps-txt');
+  txt.textContent = '⏳ Obtendo localização...';
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        _gpsLat = pos.coords.latitude;
+        _gpsLng = pos.coords.longitude;
+        txt.textContent = `✓ ${_gpsLat.toFixed(5)}, ${_gpsLng.toFixed(5)}`;
+        toast('Localização capturada!','success');
+      },
+      () => {
+        // Simulate Recife center if denied
+        _gpsLat = -8.0631 + (Math.random()-0.5)*0.04;
+        _gpsLng = -34.8711 + (Math.random()-0.5)*0.04;
+        txt.textContent = `✓ Recife (${_gpsLat.toFixed(4)}, ${_gpsLng.toFixed(4)})`;
+        toast('Localização simulada para demo','info');
+      }
+    );
+  }
+}
+
+// ================================================================
+// AI CLASSIFICATION — Real Anthropic API
+// ================================================================
+let _aiTimer = null;
+let _lastAIText = '';
+
+function scheduleAI() {
+  clearTimeout(_aiTimer);
+  _aiTimer = setTimeout(runAI, 900);
+}
+
+async function runAI() {
+  const title = (document.getElementById('rep-title')?.value||'').trim();
+  const desc = (document.getElementById('rep-desc')?.value||'').trim();
+  const combined = (title + ' ' + desc).trim();
+  if (combined.length < 15) { document.getElementById('ai-box').classList.remove('visible'); return; }
+  if (combined === _lastAIText) return;
+  _lastAIText = combined;
+
+  const box = document.getElementById('ai-box');
+  const boxTitle = document.getElementById('ai-box-title');
+  const boxBody = document.getElementById('ai-box-body');
+  const boxTags = document.getElementById('ai-box-tags');
+
+  box.classList.add('visible');
+  boxTitle.textContent = '🤖 Analisando com IA...';
+  boxBody.innerHTML = '<span class="ai-spinning">⚙</span> Aguarde...';
+  boxTags.innerHTML = '';
+
+  const prompt = `Você é um sistema de classificação de ocorrências urbanas para a cidade de Recife, Brasil.
+
+Analise a ocorrência abaixo e retorne APENAS um JSON válido no formato especificado.
+
+Título: ${title}
+Descrição: ${desc}
+
+Retorne APENAS este JSON (sem markdown, sem texto extra):
+{
+  "categoria": "<uma de: asfalto, iluminacao, limpeza, acessibilidade, sinalizacao, verde, agua, outro>",
+  "urgencia": "<uma de: baixa, media, alta, critica>",
+  "confianca": <número de 0 a 100>,
+  "resumo": "<1 frase explicando sua análise>",
+  "palavras_chave": ["<palavra1>", "<palavra2>", "<palavra3>"]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data?.content?.[0]?.text || '{}';
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json?|```/g,'')); } catch { parsed = null; }
+
+    if (!parsed || !parsed.categoria) {
+      boxTitle.textContent = '🤖 Classificação disponível';
+      boxBody.textContent = 'Não foi possível classificar automaticamente. Por favor, selecione manualmente.';
+      return;
+    }
+
+    // Apply suggestions
+    if (parsed.categoria && !document.getElementById('rep-cat').value) {
+      document.getElementById('rep-cat').value = parsed.categoria;
+    }
+    const urgMap = { baixa:'low', media:'medium', alta:'high', critica:'high' };
+    if (parsed.urgencia) {
+      document.getElementById('rep-priority').value = urgMap[parsed.urgencia] || 'medium';
+    }
+
+    const catInfo = CATS[parsed.categoria] || CATS.outro;
+    boxTitle.textContent = `🤖 Classificado: ${catInfo.emoji} ${catInfo.label}`;
+    boxBody.textContent = parsed.resumo || '';
+    const urgColor = { baixa:'low', media:'med', alta:'', critica:'' };
+    boxTags.innerHTML = `
+      <span class="ai-tag cat">📁 ${catInfo.label}</span>
+      <span class="ai-tag urg ${urgColor[parsed.urgencia]||''}">⚡ Urgência: ${parsed.urgencia?.toUpperCase()}</span>
+      <span class="ai-tag conf">🎯 Confiança: ${parsed.confianca}%</span>
+      ${(parsed.palavras_chave||[]).slice(0,3).map(p=>`<span class="ai-tag cat">#${p}</span>`).join('')}
+    `;
+  } catch(e) {
+    // Fallback to keyword-based classification
+    const fallback = classifyByKeywords(combined);
+    if (fallback) {
+      if (!document.getElementById('rep-cat').value) document.getElementById('rep-cat').value = fallback.cat;
+      document.getElementById('rep-priority').value = fallback.priority;
+      const catInfo = CATS[fallback.cat] || CATS.outro;
+      boxTitle.textContent = `⚡ Classificado: ${catInfo.emoji} ${catInfo.label}`;
+      boxBody.textContent = `Análise local: palavras-chave identificadas. (API offline)`;
+      boxTags.innerHTML = `<span class="ai-tag cat">📁 ${catInfo.label}</span><span class="ai-tag urg ${fallback.priority==='low'?'low':fallback.priority==='medium'?'med':''}">⚡ ${fallback.priority==='high'?'ALTA':fallback.priority==='medium'?'MÉDIA':'BAIXA'}</span>`;
+    }
+  }
+}
+
+function classifyByKeywords(text) {
+  const t = text.toLowerCase();
+  const rules = [
+    { cat:'asfalto', kws:['buraco','asfalto','pista','cratera','pavimento','calçada danificada','via'], priority:'high' },
+    { cat:'iluminacao', kws:['lâmpada','poste','luz','iluminação','escuro','apagado'], priority:'medium' },
+    { cat:'limpeza', kws:['lixo','entulho','sujeira','limpeza','resíduo','coleta','canal entupido'], priority:'medium' },
+    { cat:'acessibilidade', kws:['rampa','acessibilidade','cadeirante','deficiência','piso tátil'], priority:'high' },
+    { cat:'sinalizacao', kws:['semáforo','sinal','placa','faixa','sinalização'], priority:'medium' },
+    { cat:'agua', kws:['vazamento','água','esgoto','cano','inundação'], priority:'high' },
+    { cat:'verde', kws:['árvore','poda','jardim','verde','praça','galho'], priority:'low' },
+  ];
+  for (const r of rules) {
+    if (r.kws.some(k=>t.includes(k))) return { cat:r.cat, priority:r.priority };
+  }
+  return { cat:'outro', priority:'medium' };
+}
+
+// ================================================================
+// MY REPORTS TABLE
+// ================================================================
+let _fTxt='', _fSt='', _fCat='';
+function renderMyReps() {
+  const tbody = document.getElementById('reps-body'); if(!tbody)return;
+  const rows = REPORTS.filter(r=>{
+    const t=_fTxt.toLowerCase();
+    return (!t||r.title.toLowerCase().includes(t)||r.bairro.toLowerCase().includes(t))
+      && (!_fSt||r.status===_fSt) && (!_fCat||r.cat===_fCat);
+  });
+  tbody.innerHTML = rows.map(r=>`
+    <tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text3)">${r.id}</span></td>
+      <td><strong style="font-size:0.875rem">${r.title}</strong><br><span style="font-size:0.72rem;color:var(--text2)">${r.bairro}</span></td>
+      <td><span class="ctag">${CATS[r.cat]?.emoji} ${CATS[r.cat]?.label||r.cat}</span></td>
+      <td>${sBadge(r.status)}</td>
+      <td>${pBadge(r.priority)}</td>
+      <td style="font-size:0.8rem;color:var(--text2)">${fmtDate(r.date)}</td>
+      <td><button class="action-b" onclick="showDetail('${r.id}')">Ver →</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:2rem">Nenhuma ocorrência encontrada</td></tr>';
+}
+function filterTbl(v){_fTxt=v;renderMyReps();}
+function filterSt(v){_fSt=v;renderMyReps();}
+function filterCat(v){_fCat=v;renderMyReps();}
+
+// ================================================================
+// MANAGE (ADMIN)
+// ================================================================
+function renderManage() {
+  const tbody = document.getElementById('adm-body'); if(!tbody)return;
+  tbody.innerHTML = REPORTS.map(r=>`
+    <tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text3)">${r.id}</span></td>
+      <td><strong style="font-size:0.875rem">${r.title}</strong><br><span style="font-size:0.72rem;color:var(--text2)">${r.bairro}</span></td>
+      <td><span class="ctag">${CATS[r.cat]?.emoji} ${CATS[r.cat]?.label||r.cat}</span></td>
+      <td style="font-size:0.85rem">${r.citizen}</td>
+      <td>
+        <select onchange="updSt('${r.id}',this.value)" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-size:0.78rem">
+          ${['pending','in-progress','resolved','critical'].map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${sLabel(s)}</option>`).join('')}
+        </select>
+      </td>
+      <td>${pBadge(r.priority)}</td>
+      <td style="font-size:0.8rem;color:var(--text2)">${fmtDate(r.date)}</td>
+      <td style="display:flex;gap:5px">
+        <button class="action-b" onclick="showDetail('${r.id}')">👁</button>
+        <button class="action-b danger" onclick="delRep('${r.id}')">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function updSt(id, st) {
+  const r=REPORTS.find(x=>x.id===id); if(r){r.status=st;saveR();toast(`${id} atualizado`,'success');}
+}
+function delRep(id) {
+  if(!confirm('Remover esta ocorrência?'))return;
+  REPORTS=REPORTS.filter(x=>x.id!==id); saveR(); renderManage(); toast('Removida','info');
+}
+
+// ================================================================
+// REPORT FORM
+// ================================================================
+function triggerUp(){document.getElementById('file-in').click();}
+function handleFiles(input) {
+  const prev=document.getElementById('img-prev');
+  Array.from(input.files).slice(0,6).forEach(f=>{
+    const r=new FileReader(); r.onload=e=>{
+      const d=document.createElement('div'); d.className='imgt';
+      d.innerHTML=`<img src="${e.target.result}" alt="">`;
+      prev.appendChild(d);
+    }; r.readAsDataURL(f);
+  });
+}
+function submitReport() {
+  const title=document.getElementById('rep-title').value.trim();
+  const cat=document.getElementById('rep-cat').value;
+  const desc=document.getElementById('rep-desc').value.trim();
+  if(!title||!cat||!desc){toast('Preencha os campos obrigatórios (*)','error');return;}
+  const bairro=document.getElementById('rep-bairro').value||'Não informado';
+  const coords = BAIRROS_COORDS[bairro] || [-8.063+Math.random()*0.05-0.025, -34.885+Math.random()*0.05-0.025];
+  const id='OCC-'+String(REPORTS.length+1).padStart(3,'0');
+  REPORTS.unshift({
+    id, title, cat,
+    status:'pending',
+    priority:document.getElementById('rep-priority').value,
+    citizen:S.user?.name||'Cidadão',
+    date:new Date().toISOString().split('T')[0],
+    desc, bairro,
+    lat: _gpsLat || coords[0],
+    lng: _gpsLng || coords[1],
+  });
+  saveR();
+  toast(`Ocorrência ${id} registrada! 🎉`,'success');
+  clearForm();
+  setTimeout(()=>nav('my-reports'),1000);
+}
+function clearForm() {
+  ['rep-title','rep-addr','rep-bairro','rep-desc'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('rep-cat').value='';
+  document.getElementById('rep-priority').value='medium';
+  document.getElementById('gps-txt').textContent='Capturar minha localização';
+  document.getElementById('img-prev').innerHTML='';
+  document.getElementById('file-in').value='';
+  document.getElementById('ai-box').classList.remove('visible');
+  _gpsLat=null; _gpsLng=null; _lastAIText='';
+}
+
+// ================================================================
+// NOTIFICATIONS
+// ================================================================
+function renderNotifs() {
+  const list=document.getElementById('notif-list'); if(!list)return;
+  const ns=[
+    {ico:'✅',bg:'rgba(163,230,53,0.1)',t:'OCC-005 resolvida',b:'Problema de sinalização resolvido em 3 dias.',time:'há 2h',u:true},
+    {ico:'🔄',bg:'rgba(74,159,255,0.1)',t:'OCC-006 em andamento',b:'Equipe designada para o vazamento no Pina.',time:'há 5h',u:true},
+    {ico:'🚨',bg:'rgba(255,69,96,0.1)',t:'Ocorrência crítica próxima',b:'Novo buraco crítico a 500m de você em Dois Unidos.',time:'há 1 dia',u:true},
+    {ico:'📊',bg:'rgba(255,140,66,0.1)',t:'Relatório mensal disponível',b:'Relatório de julho disponível para download.',time:'há 2 dias',u:false},
+    {ico:'🎉',bg:'rgba(163,230,53,0.1)',t:'Bem-vindo ao UrbanEye!',b:'Sua conta foi criada. Comece reportando problemas!',time:'há 7 dias',u:false},
+  ];
+  list.innerHTML=ns.map(n=>`
+    <div class="ni ${n.u?'unread':''}">
+      <div class="ni-ico" style="background:${n.bg}">${n.ico}</div>
+      <div><div class="ni-title">${n.t}</div><div class="ni-body">${n.b}</div><div class="ni-time">${n.time}</div></div>
+      ${n.u?'<div style="width:7px;height:7px;background:var(--lime);border-radius:50%;margin-top:8px;flex-shrink:0"></div>':''}
+    </div>`).join('');
+}
+
+// ================================================================
+// ACCESSIBILITY
+// ================================================================
+function renderAcc() {
+  const ind=document.getElementById('acc-ind'); if(ind){
+    const items=[{l:'Rampas de acesso',v:68,c:'var(--orange)'},{l:'Piso tátil',v:45,c:'var(--red)'},{l:'Calçadas conservadas',v:72,c:'var(--blue)'},{l:'Estacionamentos PCD',v:81,c:'var(--lime)'}];
+    ind.innerHTML=items.map(i=>`<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:0.85rem"><span>${i.l}</span><span style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:${i.c}">${i.v}%</span></div><div class="pb"><div class="pf" style="width:${i.v}%;background:${i.c}"></div></div></div>`).join('');
+  }
+  const rl=document.getElementById('routes-list'); if(rl){
+    const rs=[{i:'♿',n:'Rota Centro–Boa Vista',m:'2.3 km · Calçadas adaptadas · 3 rampas',s:88,c:'var(--lime)'},{i:'🦯',n:'Rota Pátio SJ → Derby',m:'1.8 km · Piso tátil · Áudio-sinais',s:75,c:'var(--blue)'},{i:'👶',n:'Rota Parque da Jaqueira',m:'1.1 km · Plana · Sombreada',s:92,c:'var(--lime)'}];
+    rl.innerHTML=rs.map(r=>`<div class="route-c" onclick="toast('Rota carregada!','success')"><div class="route-ico">${r.i}</div><div class="route-info"><div class="route-nm">${r.n}</div><div class="route-mt">${r.m}</div></div><div class="route-sc" style="color:${r.c}">${r.s}%</div></div>`).join('');
+  }
+}
+function calcRoute(){toast('Calculando rota acessível...','info');setTimeout(()=>toast('Rota encontrada! 3 opções disponíveis.','success'),1200);}
+
+// ================================================================
+// REPORTS PAGE (ADMIN)
+// ================================================================
+function renderReportsPage() {
+  const ins=document.getElementById('ai-insights'); if(ins){
+    ins.innerHTML=`
+      <div style="display:flex;flex-direction:column;gap:0.75rem">
+        <div style="background:rgba(255,69,96,0.08);border:1px solid rgba(255,69,96,0.15);border-radius:var(--r);padding:1rem"><div style="font-weight:700;margin-bottom:4px;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px">🚨 Alerta de Padrão</div><div style="font-size:0.82rem;color:var(--text2)">34% das ocorrências são de asfalto — concentradas em 3 bairros. Intervenção prioritária recomendada.</div></div>
+        <div style="background:rgba(255,140,66,0.08);border:1px solid rgba(255,140,66,0.15);border-radius:var(--r);padding:1rem"><div style="font-weight:700;margin-bottom:4px;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px">📈 Tendência</div><div style="font-size:0.82rem;color:var(--text2)">Iluminação +22% após chuvas de julho. Verificar infraestrutura elétrica.</div></div>
+        <div style="background:rgba(163,230,53,0.06);border:1px solid rgba(163,230,53,0.15);border-radius:var(--r);padding:1rem"><div style="font-weight:700;margin-bottom:4px;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px">✅ Destaque</div><div style="font-size:0.82rem;color:var(--text2)">Taxa de resolução em 72% — melhor em 6 meses.</div></div>
+      </div>`;
+  }
+  const rl=document.getElementById('rep-list'); if(rl){
+    const rpts=[{i:'📊',n:'Relatório Geral — Julho 2025',m:'Gerado em 20/07/2025 · PDF · 2.4 MB'},{i:'🗺️',n:'Análise Geográfica por Bairro',m:'Gerado em 18/07/2025 · Excel · 1.1 MB'},{i:'📉',n:'Tendências — 2º Trimestre 2025',m:'Gerado em 01/07/2025 · PDF · 3.8 MB'}];
+    rl.innerHTML=rpts.map(r=>`<div class="rep-c" onclick="toast('Baixando ${r.n}...','info')"><div class="rep-ico">${r.i}</div><div><div class="rep-nm">${r.n}</div><div class="rep-mt">${r.m}</div></div><div class="rep-arr">⬇</div></div>`).join('');
+  }
+}
+function genReport(){toast('Gerando relatório...','info');setTimeout(()=>toast('Relatório gerado! 📊','success'),1500);}
+
+// ================================================================
+// DETAIL MODAL
+// ================================================================
+function showDetail(id) {
+  const r=REPORTS.find(x=>x.id===id); if(!r)return;
+  const cat=CATS[r.cat]; const isAdm=S.user?.role==='admin';
+  document.getElementById('modal-title').textContent=r.title;
+  document.getElementById('modal-body').innerHTML=`
+    <div class="dr"><span class="dl">ID</span><span class="dv" style="font-family:'JetBrains Mono',monospace">${r.id}</span></div>
+    <div class="dr"><span class="dl">Categoria</span><span class="dv">${cat?.emoji} ${cat?.label||r.cat}</span></div>
+    <div class="dr"><span class="dl">Status</span><span class="dv">${sBadge(r.status)}</span></div>
+    <div class="dr"><span class="dl">Prioridade</span><span class="dv">${pBadge(r.priority)}</span></div>
+    <div class="dr"><span class="dl">Bairro</span><span class="dv">${r.bairro}</span></div>
+    <div class="dr"><span class="dl">Data</span><span class="dv">${fmtDate(r.date)}</span></div>
+    <div class="dr"><span class="dl">Cidadão</span><span class="dv">${r.citizen}</span></div>
+    ${r.lat?`<div class="dr"><span class="dl">Coords</span><span class="dv" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem">${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}</span></div>`:''}
+    <div class="divider"></div>
+    <div style="font-size:0.85rem;color:var(--text2);line-height:1.6">${r.desc}</div>
+    ${isAdm?`
+    <div class="divider"></div>
+    <div class="fg" style="margin-bottom:1rem"><label>Atualizar Status</label>
+      <select id="modal-sel" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:var(--r);font-family:Barlow,sans-serif;font-size:0.9rem">
+        ${['pending','in-progress','resolved','critical'].map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${sLabel(s)}</option>`).join('')}
+      </select>
+    </div>
+    <button class="submit-b" onclick="updSt('${r.id}',document.getElementById('modal-sel').value);closeModal()">💾 Salvar Status</button>`:''}
+  `;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// ================================================================
+// PROFILE
+// ================================================================
+function saveProf() {
+  const n=document.getElementById('ed-name').value.trim();
+  if(n&&S.user){S.user.name=n;document.getElementById('sb-name').textContent=n;document.getElementById('prof-name').textContent=n;}
+  toast('Perfil atualizado!','success');
+}
+
+// ================================================================
+// CHARTS
+// ================================================================
+function drawBar(id, data, labels, color) {
+  const el=document.getElementById(id); if(!el)return;
+  const max=Math.max(...data);
+  el.innerHTML=data.map((v,i)=>`
+    <div class="bar-c">
+      <div class="bar-b" style="height:${(v/max)*130}px;background:${color};opacity:${0.4+v/max*0.6}" data-v="${v}"></div>
+      <div class="bar-l">${labels[i]}</div>
+    </div>`).join('');
+}
+function drawDonut(svgId, legId) {
+  const d=[{l:'Pendente',v:4,c:'#ff8c42'},{l:'Em andamento',v:3,c:'#4a9fff'},{l:'Resolvida',v:5,c:'#a3e635'},{l:'Crítica',v:2,c:'#ff4560'}];
+  const tot=d.reduce((s,x)=>s+x.v,0);
+  const svg=document.getElementById(svgId); if(!svg)return;
+  let a=-Math.PI/2,r=38,cx=50,cy=50,ir=24,ps='';
+  d.forEach(x=>{
+    const ang=(x.v/tot)*2*Math.PI;
+    const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),x2=cx+r*Math.cos(a+ang),y2=cy+r*Math.sin(a+ang);
+    const xi1=cx+ir*Math.cos(a),yi1=cy+ir*Math.sin(a),xi2=cx+ir*Math.cos(a+ang),yi2=cy+ir*Math.sin(a+ang);
+    const lg=ang>Math.PI?1:0;
+    ps+=`<path d="M${xi1},${yi1} L${x1},${y1} A${r},${r} 0 ${lg},1 ${x2},${y2} L${xi2},${yi2} A${ir},${ir} 0 ${lg},0 ${xi1},${yi1}" fill="${x.c}" opacity="0.9"/>`;
+    a+=ang;
+  });
+  svg.innerHTML=ps+`<text x="50" y="54" text-anchor="middle" font-family="Bebas Neue" font-size="14" font-weight="800" fill="#e8edf5">${tot}</text>`;
+  const leg=document.getElementById(legId); if(leg)
+    leg.innerHTML=d.map(x=>`<div class="dl-item"><div class="dl-dot" style="background:${x.c}"></div><span>${x.l}</span><span class="dl-val">${x.v}</span></div>`).join('');
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function sBadge(s) {
+  const m={pending:'Pendente','in-progress':'Em andamento',resolved:'Resolvida',critical:'Crítica'};
+  const e={pending:'⏳','in-progress':'🔄',resolved:'✅',critical:'🚨'};
+  return `<span class="sbadge ${s}">${e[s]||''} ${m[s]||s}</span>`;
+}
+function sLabel(s){return {pending:'Pendente','in-progress':'Em andamento',resolved:'Resolvida',critical:'Crítica'}[s]||s;}
+function pBadge(p) {
+  const c={high:'var(--red)',medium:'var(--orange)',low:'var(--lime)'};
+  const l={high:'Alta',medium:'Média',low:'Baixa'};
+  return `<div style="display:flex;align-items:center;gap:5px;font-size:0.8rem"><div class="pdot" style="background:${c[p]||'gray'}"></div>${l[p]||p}</div>`;
+}
+function fmtDate(d){if(!d)return'';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;}
+function toast(msg, type='info') {
+  const c=document.getElementById('toast-c');
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span class="toast-ico">${icons[type]}</span><span class="toast-msg">${msg}</span><span class="toast-x" onclick="this.parentElement.remove()">✕</span>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+
+// ================================================================
+// SIDEBAR MOBILE
+// ================================================================
+function openSb() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sb-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSb() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+</script>
+</body>
+</html>
